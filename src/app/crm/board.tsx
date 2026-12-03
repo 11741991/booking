@@ -15,6 +15,8 @@ export type BoardDeal = {
   createdAt: string;
   contactName: string;
   phone: string;
+  /** непрочитанные сообщения WhatsApp */
+  wa: number;
   responsible: string | null;
   mine: boolean;
   task: TaskState;
@@ -156,6 +158,11 @@ export function Board({
                     )}
                     <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-gray-400">
                       <span className={`truncate ${d.responsible ? (d.mine ? "text-gray-700" : "") : "text-amber-700"}`}>
+                        {d.wa > 0 && (
+                          <span className="mr-1.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-semibold text-white" title="Новые сообщения в WhatsApp">
+                            WA {d.wa}
+                          </span>
+                        )}
                         {d.responsible ?? "не разобрана"}
                       </span>
                       <span className="shrink-0 tabular-nums">

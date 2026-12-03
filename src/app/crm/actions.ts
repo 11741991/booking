@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { normalizePhone } from "@/lib/phone";
 import { dayStartIso, isDate } from "@/lib/dates";
+import { sendText, wazzupReady } from "@/lib/wazzup";
 
 type R = { ok?: true; error?: string };
 
@@ -249,5 +250,72 @@ export async function linkBookingAction(bookingId: string, dealId: string): Prom
   if (error) return { error: human(error.message) };
   touch(dealId);
   revalidatePath(`/bookings/${bookingId}`);
+  return { ok: true };
+}
+
+/* ---------- WhatsApp (Wazzup) ---------- */
+
+export type ChatMsg = {
+  id: string;
+  out: boolean;
+  kind: string;
+  body: string;
+  url: string | null;
+  status: string | null;
+  author: string | null;
+  at: string;
+};
+
+export async function getChatAction(contactId: string): Promise<ChatMsg[]> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("crm_messages")
+    .select("id,direction,kind,body,content_url,status,author,created_at")
+    .eq("contact_id", contactId)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  const rows = (data ?? []).reverse();
+  if (rows.length) await supabase.rpc("crm_wa_mark_read", { p_contact: contactId });
+  return rows.map((m) => ({
+    id: m.id as string,
+    out: m.direction === "out",
+    kind: m.kind as string,
+    body: (m.body as string | null) ?? "",
+    url: m.content_url as string | null,
+    status: m.status as string | null,
+    author: m.author as string | null,
+    at: m.created_at as string,
+  }));
+}
+
+export async function sendWhatsAppAction(dealId: string, text: string): Promise<R> {
+  await requireUser();
+  const body = text.trim();
+  if (!body) return { error: "Напишите сообщение" };
+  if (body.length > 4000) return { error: "Слишком длинное сообщение" };
+  if (!wazzupReady()) return { error: "WhatsApp ещё не подключён" };
+
+  const supabase = await createClient();
+  const { data: deal } = await supabase
+    .from("crm_deals")
+    .select("id,contact:crm_contacts(id,phone)")
+    .eq("id", dealId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  const contact = deal?.contact as unknown as { id: string; phone: string | null } | null;
+  if (!deal || !contact) return { error: "Нет прав на это действие" };
+  const chatId = (contact.phone ?? "").replace(/\D/g, "");
+  if (chatId.length < 10) return { error: "У контакта не указан телефон" };
+
+  const sent = await sendText(chatId, body);
+  if (!sent.ok) return { error: sent.error };
+  const { error } = await supabase.rpc("crm_wa_log_out", {
+    p_contact: contact.id,
+    p_wz_id: sent.messageId,
+    p_chat: chatId,
+    p_text: body,
+  });
+  if (error) return { error: "Сообщение ушло, но не сохранилось в карточке: " + human(error.message) };
   return { ok: true };
 }

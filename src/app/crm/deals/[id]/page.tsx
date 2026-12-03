@@ -7,6 +7,7 @@ import { getCrmMeta } from "@/lib/crm";
 import { todayLocal } from "@/lib/dates";
 import type { BookingStatus } from "@/lib/labels";
 import { DealView, type DealData } from "./deal-view";
+import { wazzupReady } from "@/lib/wazzup";
 
 export default async function DealPage(props: PageProps<"/crm/deals/[id]">) {
   const me = await requireUser();
@@ -94,6 +95,7 @@ export default async function DealPage(props: PageProps<"/crm/deals/[id]">) {
           users={meta.users}
           me={{ id: me.id, isManager, canBook: me.roles.some((r) => r === "hunter" || r === "rop" || r === "admin") }}
           today={todayLocal()}
+          waReady={wazzupReady()}
         />
       </div>
     </AppShell>

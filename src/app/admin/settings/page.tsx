@@ -2,12 +2,31 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { SettingsForm } from "./settings-form";
+import { WhatsAppCard } from "./whatsapp-card";
+import { CHANNEL_STATES, getChannels, getWebhook, wazzupReady } from "@/lib/wazzup";
 
 export default async function AdminSettingsPage() {
   const me = await requireRole("admin");
   const supabase = await createClient();
   const { data } = await supabase.from("settings").select("key,value");
   const s = Object.fromEntries((data ?? []).map((r) => [r.key, r.value])) as Record<string, unknown>;
+
+  // WhatsApp (Wazzup): что подключено
+  const waReady = wazzupReady();
+  const [channels, hook] = waReady ? await Promise.all([getChannels(true), getWebhook()]) : [null, null];
+  const wa = {
+    ready: waReady,
+    keyOk: channels ? channels.ok : false,
+    channels: channels?.ok
+      ? channels.data.map((c) => ({
+          id: c.channelId,
+          title: `${c.transport === "wapi" ? "WhatsApp Business API" : c.transport === "whatsapp" ? "WhatsApp" : c.transport} · ${c.plainId}`,
+          state: CHANNEL_STATES[c.state] ?? c.state,
+          active: c.state === "active",
+        }))
+      : [],
+    incoming: !!(hook?.ok && hook.data?.webhooksUri?.includes("/api/wazzup/")),
+  };
 
   return (
     <AppShell user={me}>
@@ -23,6 +42,7 @@ export default async function AdminSettingsPage() {
           timezone: String(s.timezone ?? "Asia/Almaty"),
         }}
       />
+      <WhatsAppCard wa={wa} />
     </AppShell>
   );
 }

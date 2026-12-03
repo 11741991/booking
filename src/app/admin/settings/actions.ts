@@ -1,5 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { getChannels, setWebhook, wazzupReady } from "@/lib/wazzup";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -30,6 +32,23 @@ export async function saveSettings(_: unknown, fd: FormData) {
   ];
   const { error } = await supabase.from("settings").upsert(rows, { onConflict: "key" });
   if (error) return { error: error.message };
+  revalidatePath("/admin/settings");
+  return { ok: true };
+}
+
+/** Подключить входящие WhatsApp: сообщаем Wazzup адрес, куда присылать сообщения */
+export async function connectWazzupAction(): Promise<{ ok?: true; error?: string }> {
+  await requireRole("admin");
+  if (!wazzupReady()) return { error: "Сначала добавьте ключ Wazzup (переменная WAZZUP_API_KEY в Vercel)" };
+  const ch = await getChannels(true);
+  if (!ch.ok) return { error: ch.status === 401 ? "Wazzup не принял ключ — проверьте, что он вставлен целиком" : `Wazzup не отвечает (${ch.code || ch.status})` };
+
+  const supabase = await createClient();
+  const { data: secret, error } = await supabase.rpc("crm_wa_webhook_secret");
+  if (error || !secret) return { error: "Не удалось подготовить адрес для входящих" };
+  const host = (await headers()).get("host") ?? "booking.soara.asia";
+  const r = await setWebhook(`https://${host}/api/wazzup/${secret}`);
+  if (!r.ok) return { error: `Wazzup не принял адрес для входящих (${r.code || r.status})` };
   revalidatePath("/admin/settings");
   return { ok: true };
 }

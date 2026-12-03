@@ -12,13 +12,13 @@ type Row = {
   budget: number | null;
   created_at: string;
   responsible_id: string | null;
-  contact: { name: string; phone: string | null } | null;
+  contact: { name: string; phone: string | null; wa_unread: number | null } | null;
   responsible: { name: string } | null;
   tasks: { due_at: string; done_at: string | null }[];
 };
 
 const SELECT =
-  "id,title,stage_id,budget,created_at,responsible_id,contact:crm_contacts(name,phone),responsible:users!crm_deals_responsible_id_fkey(name),tasks:crm_tasks(due_at,done_at)";
+  "id,title,stage_id,budget,created_at,responsible_id,contact:crm_contacts(name,phone,wa_unread),responsible:users!crm_deals_responsible_id_fkey(name),tasks:crm_tasks(due_at,done_at)";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const CLOSED_LIMIT = 15;
@@ -91,6 +91,7 @@ export default async function CrmPage(props: PageProps<"/crm">) {
     createdAt: r.created_at,
     contactName: r.contact?.name ?? "",
     phone: r.contact?.phone ?? "",
+    wa: r.contact?.wa_unread ?? 0,
     responsible: r.responsible?.name ?? null,
     mine: r.responsible_id === me.id,
     task: taskState(r.tasks.filter((t) => !t.done_at).map((t) => t.due_at), now),

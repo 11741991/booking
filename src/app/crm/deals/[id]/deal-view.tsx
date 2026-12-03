@@ -6,6 +6,7 @@ import { SOURCE_LABELS } from "@/lib/crm-shared";
 import { STATUS_LABELS, STATUS_STYLES, formatPhone, formatSlot, type BookingStatus } from "@/lib/labels";
 import { nowMs, shiftDate } from "@/lib/dates";
 import { LostDialog } from "../../board";
+import { WhatsAppChat } from "./whatsapp-chat";
 import {
   addNoteAction,
   addTaskAction,
@@ -58,6 +59,7 @@ export function DealView({
   users,
   me,
   today,
+  waReady,
 }: {
   deal: DealData;
   stages: Stage[];
@@ -65,6 +67,7 @@ export function DealView({
   users: StaffUser[];
   me: Me;
   today: string;
+  waReady: boolean;
 }) {
   const stage = stages.find((s) => s.id === deal.stageId);
   return (
@@ -81,6 +84,7 @@ export function DealView({
         <div className="space-y-4 min-w-0">
           <Tasks deal={deal} users={users} me={me} today={today} />
           <Meetings deal={deal} me={me} />
+          <WhatsAppChat dealId={deal.id} contactId={deal.contact?.id ?? null} phone={deal.contact?.phone ?? null} ready={waReady} />
           <Feed deal={deal} />
           {me.isManager && !deal.deleted && <TrashDeal id={deal.id} />}
         </div>
