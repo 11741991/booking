@@ -7,6 +7,8 @@ import { NavLinks } from "./nav-links";
 export function navFor(user: AppUser) {
   const r = user.roles;
   const nav: { href: string; label: string }[] = [];
+  nav.push({ href: "/crm", label: "Сделки" });
+  nav.push({ href: "/crm/tasks", label: "Задачи" });
   if (r.includes("hunter") || r.includes("rop") || r.includes("admin"))
     nav.push({ href: "/slots", label: "Слоты" });
   if (r.includes("closer") || r.includes("rop") || r.includes("admin"))
@@ -20,15 +22,24 @@ export function navFor(user: AppUser) {
   return nav;
 }
 
-export function AppShell({ user, children }: { user: AppUser; children: React.ReactNode }) {
+export function AppShell({
+  user,
+  children,
+  wide,
+}: {
+  user: AppUser;
+  children: React.ReactNode;
+  /** на всю ширину экрана — для канбана */
+  wide?: boolean;
+}) {
   return (
     <div className="flex-1 flex flex-col">
       <header className="bg-white border-b border-gray-200">
-        <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+        <div className={`${wide ? "" : "max-w-7xl"} mx-auto px-4 h-14 flex items-center justify-between gap-3`}>
           <Link href="/" className="font-semibold shrink-0">
             Букинг
           </Link>
-          <div className="hidden md:block">
+          <div className="hidden md:block min-w-0 flex-1 md:px-2">
             <NavLinks items={navFor(user)} />
           </div>
           <div className="flex items-center gap-3 text-sm shrink-0">
@@ -42,7 +53,7 @@ export function AppShell({ user, children }: { user: AppUser; children: React.Re
           <NavLinks items={navFor(user)} />
         </div>
       </header>
-      <main className="flex-1 max-w-5xl w-full mx-auto p-4">{children}</main>
+      <main className={`flex-1 w-full mx-auto p-4 ${wide ? "" : "max-w-5xl"}`}>{children}</main>
     </div>
   );
 }

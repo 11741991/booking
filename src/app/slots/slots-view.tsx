@@ -21,7 +21,10 @@ type Props = {
   tz: string;
   slotMinutes: number;
   meetingMinutes: number;
+  deal?: DealPrefill | null;
 };
+
+export type DealPrefill = { id: string; title: string; name: string; phone: string; grade: string; qual: string };
 
 export type Busy = { text: string; bookingId: string | null; mine: boolean };
 /** Сжатая ячейка сетки: только то, что нужно хантеру */
@@ -35,6 +38,16 @@ export function SlotsView(p: Props) {
 
   return (
     <>
+      {p.deal && (
+        <div className="mb-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-sky-950">
+          <span>
+            Запись по сделке <b>{p.deal.title}</b> — выберите свободный слот
+          </span>
+          <Link href={`/crm/deals/${p.deal.id}`} className="underline underline-offset-2">
+            ← вернуться в сделку
+          </Link>
+        </div>
+      )}
       <div className="card p-2 sm:p-4">
         <WeekGrid
           days={p.days}
@@ -118,9 +131,15 @@ function SlotDialog(p: Props & { slot: GridSlot; onClose: () => void }) {
           <Link href={`/bookings/${done.id}`} className="btn-secondary">
             Карточка встречи
           </Link>
-          <button className="btn-primary" onClick={p.onClose}>
-            Готово
-          </button>
+          {p.deal ? (
+            <Link href={`/crm/deals/${p.deal.id}`} className="btn-primary">
+              Вернуться в сделку
+            </Link>
+          ) : (
+            <button className="btn-primary" onClick={p.onClose}>
+              Готово
+            </button>
+          )}
         </div>
       </Modal>
     );
@@ -161,12 +180,12 @@ function SlotDialog(p: Props & { slot: GridSlot; onClose: () => void }) {
 function BookingForm(p: Props & { slot: GridSlot; free: number; onDone: (r: Extract<CreateResult, { ok: true }>) => void }) {
   const router = useRouter();
   const [crmUrl, setCrmUrl] = useState("");
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [name, setName] = useState(p.deal?.name ?? "");
+  const [phone, setPhone] = useState(p.deal?.phone ?? "");
   const [format, setFormat] = useState<"online" | "offline" | "">("");
   const [comment, setComment] = useState("");
-  const [grade, setGrade] = useState("");
-  const [qual, setQual] = useState("");
+  const [grade, setGrade] = useState(p.deal?.grade ?? "");
+  const [qual, setQual] = useState(p.deal?.qual ?? "");
   const [amo, setAmo] = useState<AmoData | null>(null);
   const [amoMsg, setAmoMsg] = useState<string | null>(null);
   const [amoLoading, setAmoLoading] = useState(false);
@@ -206,6 +225,7 @@ function BookingForm(p: Props & { slot: GridSlot; free: number; onDone: (r: Extr
         comment,
         grade,
         qual,
+        dealId: p.deal?.id,
       });
       if (r.ok) {
         p.onDone(r);
@@ -221,25 +241,33 @@ function BookingForm(p: Props & { slot: GridSlot; free: number; onDone: (r: Extr
     <form onSubmit={submit} className="space-y-3">
       <p className="text-xs text-gray-500">Свободно клоузеров: {p.free}. Клоузер будет выбран случайно.</p>
 
-      <label className="block text-sm">
-        Ссылка на сделку в CRM *
-        <input
-          className="input mt-1"
-          inputMode="url"
-          placeholder="https://….amocrm.ru/leads/detail/…"
-          value={crmUrl}
-          onChange={(e) => setCrmUrl(e.target.value)}
-          onBlur={(e) => lookup(e.target.value)}
-          onPaste={(e) => {
-            const v = e.clipboardData.getData("text");
-            setTimeout(() => lookup(v), 0);
-          }}
-          required
-        />
-      </label>
-      {amoLoading && <p className="text-xs text-gray-500">Загружаем данные из amoCRM…</p>}
-      {amo && <AmoPreview data={amo} />}
-      {amoMsg && <p className="text-xs text-amber-700">{amoMsg}</p>}
+      {p.deal ? (
+        <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-950">
+          Сделка: <b>{p.deal.title}</b> — встреча появится в её карточке
+        </div>
+      ) : (
+        <>
+        <label className="block text-sm">
+          Ссылка на сделку в CRM *
+          <input
+            className="input mt-1"
+            inputMode="url"
+            placeholder="https://….amocrm.ru/leads/detail/…"
+            value={crmUrl}
+            onChange={(e) => setCrmUrl(e.target.value)}
+            onBlur={(e) => lookup(e.target.value)}
+            onPaste={(e) => {
+              const v = e.clipboardData.getData("text");
+              setTimeout(() => lookup(v), 0);
+            }}
+            required
+          />
+        </label>
+        {amoLoading && <p className="text-xs text-gray-500">Загружаем данные из amoCRM…</p>}
+        {amo && <AmoPreview data={amo} />}
+        {amoMsg && <p className="text-xs text-amber-700">{amoMsg}</p>}
+        </>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block text-sm">

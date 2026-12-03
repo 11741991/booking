@@ -4,10 +4,15 @@ import { usePathname } from "next/navigation";
 
 export function NavLinks({ items }: { items: { href: string; label: string }[] }) {
   const path = usePathname();
+  // активен самый длинный подходящий пункт (/crm/tasks, а не /crm)
+  const best = items
+    .map((n) => n.href)
+    .filter((h) => path === h || path.startsWith(h + "/"))
+    .sort((a, b) => b.length - a.length)[0];
   return (
     <nav className="flex gap-1 overflow-x-auto text-sm">
       {items.map((n) => {
-        const active = path === n.href || path.startsWith(n.href + "/");
+        const active = n.href === best;
         return (
           <Link
             key={n.href}

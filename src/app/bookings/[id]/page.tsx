@@ -38,6 +38,7 @@ type BookingRow = {
   client_name: string;
   client_phone: string;
   crm_url: string;
+  deal_id: string | null;
   comment: string | null;
   status: BookingStatus;
   student_grade: string | null;
@@ -185,9 +186,15 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
               )}
               <dt className="text-gray-500">Сделка в CRM</dt>
               <dd className="break-all">
-                <a className="underline underline-offset-2 text-sky-700" href={b.crm_url} target="_blank" rel="noreferrer">
-                  {b.crm_url}
-                </a>
+                {b.deal_id ? (
+                  <Link className="underline underline-offset-2 text-sky-700" href={`/crm/deals/${b.deal_id}`}>
+                    Открыть сделку
+                  </Link>
+                ) : (
+                  <a className="underline underline-offset-2 text-sky-700" href={b.crm_url} target="_blank" rel="noreferrer">
+                    {b.crm_url}
+                  </a>
+                )}
               </dd>
               <dt className="text-gray-500">Комментарий</dt>
               <dd className="whitespace-pre-wrap">{b.comment || <span className="text-gray-400">—</span>}</dd>

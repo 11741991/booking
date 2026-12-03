@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { GRADES, QUALS, STATUSES, type BookingStatus } from "@/lib/labels";
 import { requireRole, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -61,12 +62,15 @@ export async function createBookingAction(input: {
   comment: string;
   grade: string;
   qual: string;
+  dealId?: string;
 }): Promise<CreateResult> {
   await requireRole("hunter", "rop", "admin");
 
   const clientName = input.clientName.trim();
   const phone = normalizePhone(input.clientPhone);
-  const crmUrl = input.crmUrl.trim();
+  const dealId = input.dealId && /^[0-9a-f-]{36}$/i.test(input.dealId) ? input.dealId : null;
+  // запись из карточки сделки: ссылка ведёт на сделку в нашей CRM
+  const crmUrl = dealId ? `https://${(await headers()).get("host") ?? "booking.soara.asia"}/crm/deals/${dealId}` : input.crmUrl.trim();
   if (!clientName) return { ok: false, error: "Укажите имя клиента" };
   if (!phone) return { ok: false, error: "Телефон в формате +7 7XX XXX XX XX" };
   if (!/^https?:\/\/\S+$/i.test(crmUrl)) return { ok: false, error: "Ссылка на сделку должна начинаться с https://" };
@@ -75,9 +79,9 @@ export async function createBookingAction(input: {
   if (!(QUALS as readonly string[]).includes(input.qual)) return { ok: false, error: "Укажите степень квала" };
 
   // amoCRM: снимок сделки (если интеграция подключена)
-  const amo = await fetchAmoLead(crmUrl);
-  const amoLeadId = amo.leadId;
-  const amoData = amo.ok ? amo.data : null;
+  const amo = dealId ? null : await fetchAmoLead(crmUrl);
+  const amoLeadId = amo?.leadId ?? null;
+  const amoData = amo?.ok ? amo.data : null;
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_booking", {
@@ -99,6 +103,13 @@ export async function createBookingAction(input: {
   }
   const booking = (Array.isArray(data) ? data[0] : data) as { id: string; closer_id: string; starts_at: string };
   const { data: closer } = await supabase.from("users").select("name").eq("id", booking.closer_id).single();
+
+  if (dealId) {
+    // привязка к сделке: событие в ленте + сделка переходит на «Консультация назначена»
+    await supabase.rpc("crm_link_booking", { p_booking: booking.id, p_deal: dealId });
+    revalidatePath("/crm");
+    revalidatePath(`/crm/deals/${dealId}`);
+  }
 
   revalidatePath("/slots");
   revalidatePath("/schedule");

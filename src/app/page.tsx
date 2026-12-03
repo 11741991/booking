@@ -4,7 +4,8 @@ import { navFor } from "@/components/app-shell";
 
 export default async function HomePage() {
   const user = await requireUser();
-  const first = navFor(user)[0];
+  // пока сделки не перенесены из amo, стартовая страница — прежняя (слоты / расписание / встречи)
+  const first = navFor(user).find((n) => !n.href.startsWith("/crm"));
   if (first) redirect(first.href);
   redirect("/no-access");
 }
