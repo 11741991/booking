@@ -12,6 +12,18 @@ type Wa = {
 export function WhatsAppCard({ wa }: { wa: Wa }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const connect = (force: boolean) =>
+    start(async () => {
+      const r = await connectWazzupAction(force);
+      if (r.busy) {
+        setBusy(r.busy);
+        setMsg(null);
+        return;
+      }
+      setBusy(null);
+      setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: "Готово: входящие сообщения теперь попадают в CRM" });
+    });
   return (
     <div className="card space-y-3 max-w-lg mt-4">
       <h2 className="font-medium">WhatsApp (Wazzup)</h2>
@@ -40,16 +52,22 @@ export function WhatsAppCard({ wa }: { wa: Wa }) {
           <button
             className="btn-secondary"
             disabled={pending}
-            onClick={() =>
-              start(async () => {
-                const r = await connectWazzupAction();
-                setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: "Готово: входящие сообщения теперь попадают в CRM" });
-              })
-            }
+            onClick={() => connect(false)}
           >
             {pending ? "Подключаем…" : wa.incoming ? "Переподключить входящие" : "Подключить входящие"}
           </button>
         </>
+      )}
+      {busy && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 space-y-2">
+          <p>
+            Входящие этого аккаунта Wazzup сейчас уходят в другую систему (<b>{busy}</b>). Если переключить на CRM, та система
+            перестанет их получать.
+          </p>
+          <button className="btn-danger px-3 py-1.5" disabled={pending} onClick={() => connect(true)}>
+            Всё равно переключить на CRM
+          </button>
+        </div>
       )}
       {msg && <p className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>{msg.text}</p>}
     </div>

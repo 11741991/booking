@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { getChannels, setWebhook, wazzupReady } from "@/lib/wazzup";
+import { getChannels, getWebhook, setWebhook, wazzupReady } from "@/lib/wazzup";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -37,11 +37,24 @@ export async function saveSettings(_: unknown, fd: FormData) {
 }
 
 /** Подключить входящие WhatsApp: сообщаем Wazzup адрес, куда присылать сообщения */
-export async function connectWazzupAction(): Promise<{ ok?: true; error?: string }> {
+export async function connectWazzupAction(force = false): Promise<{ ok?: true; error?: string; busy?: string }> {
   await requireRole("admin");
   if (!wazzupReady()) return { error: "Сначала добавьте ключ Wazzup (переменная WAZZUP_API_KEY в Vercel)" };
   const ch = await getChannels(true);
   if (!ch.ok) return { error: ch.status === 401 ? "Wazzup не принял ключ — проверьте, что он вставлен целиком" : `Wazzup не отвечает (${ch.code || ch.status})` };
+
+  // если входящие этого аккаунта Wazzup уже уходят в другую систему — не перетираем молча
+  if (!force) {
+    const cur = await getWebhook();
+    const uri = cur.ok ? (cur.data?.webhooksUri ?? "") : "";
+    if (uri && !uri.includes("/api/wazzup/")) {
+      let where = "другой адрес";
+      try {
+        where = new URL(uri).host;
+      } catch {}
+      return { busy: where };
+    }
+  }
 
   const supabase = await createClient();
   const { data: secret, error } = await supabase.rpc("crm_wa_webhook_secret");
