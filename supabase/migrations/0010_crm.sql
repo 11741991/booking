@@ -278,6 +278,8 @@ declare
 begin
   if new.deal_id is null or new.deleted_at is not null then return new; end if;
   if not linked and not status_changed then return new; end if;
+  -- при переносе данных из amoCRM сделки и встречи связываются без автоматики
+  if coalesce(current_setting('app.crm_import', true), '') = '1' then return new; end if;
 
   select * into d from public.crm_deals where id = new.deal_id for update;
   if not found then return new; end if;

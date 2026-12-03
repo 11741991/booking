@@ -68,8 +68,8 @@ export default async function DealPage(props: PageProps<"/crm/deals/[id]">) {
     source: (deal.source ?? {}) as Record<string, string>,
     createdAt: deal.created_at,
     deleted: deal.deleted_at !== null,
-    events: ((events ?? []) as unknown as { id: string; kind: string; body: string | null; meta: { booking_id?: string } | null; created_at: string; who: { name: string } | null }[]).map(
-      (e) => ({ id: e.id, kind: e.kind, body: e.body ?? "", at: e.created_at, who: e.who?.name ?? null, bookingId: e.meta?.booking_id ?? null }),
+    events: ((events ?? []) as unknown as { id: string; kind: string; body: string | null; meta: { booking_id?: string; author?: string } | null; created_at: string; who: { name: string } | null }[]).map(
+      (e) => ({ id: e.id, kind: e.kind, body: e.body ?? "", at: e.created_at, who: e.who?.name ?? e.meta?.author ?? null, bookingId: e.meta?.booking_id ?? null }),
     ),
     tasks: ((tasks ?? []) as unknown as { id: string; title: string; due_at: string; done_at: string | null; result: string | null; assignee_id: string; assignee: { name: string } | null }[]).map(
       (t) => ({ id: t.id, title: t.title, dueAt: t.due_at, doneAt: t.done_at, result: t.result, assigneeId: t.assignee_id, assignee: t.assignee?.name ?? "" }),
