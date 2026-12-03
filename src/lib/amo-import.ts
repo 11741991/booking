@@ -80,7 +80,7 @@ const SOURCE: Record<string, string> = {
   "страница заявки": "page",
 };
 // служебное — не переносим
-const SKIP = /^(n_docs|formid|utm_id|fbclid|gclid|yclid|gclientid|role|from|openstat\w*|roistat\w*|_ym\w*|ym_\w*)$/i;
+const SKIP = /^(n_\w+|formid|utm_id|fbclid|gclid|yclid|gclientid|role|from|openstat\w*|roistat\w*|_ym\w*|ym_\w*)$/i;
 // номера документов не переносим: в CRM для продаж они не нужны
 const SENSITIVE = /иин|удостоверени|паспорт|\biin\b|свидетельств/i;
 
