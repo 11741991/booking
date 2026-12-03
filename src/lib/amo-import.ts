@@ -158,7 +158,8 @@ export function mapLead(lead: AmoLead) {
     pipeline_amo: lead.pipeline_id,
     stage_amo: lead.status_id,
     title: (lead.name ?? "").trim(),
-    budget: lead.price ?? 0,
+    // в бюджет иногда вбивали телефон — такие «суммы» не переносим
+    budget: lead.price && lead.price > 0 && lead.price < 1e10 ? lead.price : 0,
     contact_amo: main?.id ?? null,
     hunter: fields.hunter ?? "",
     fields,

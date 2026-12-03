@@ -73,7 +73,7 @@ export function ImportView() {
     window.opener?.postMessage({ t: "amo-progress", stats: stats.current }, AMO_ORIGIN);
   };
 
-  async function run(ow: boolean) {
+  async function run(ow: boolean, fromPage = 1) {
     if (running.current) return;
     running.current = true;
     stats.current = ZERO;
@@ -90,9 +90,8 @@ export function ImportView() {
       const u = await amo.get<{ _embedded: { users: { id: number; name: string }[] } }>("/api/v4/users?limit=250");
       for (const x of u?._embedded.users ?? []) users.set(x.id, x.name);
 
-      const imported = new Set<number>();
       const pl = AMO_PIPELINES.map((id, i) => `filter[pipeline_id][${i}]=${id}`).join("&");
-      for (let page = 1; page < 2000; page++) {
+      for (let page = Math.max(1, fromPage); page < 2000; page++) {
         const j = await amo.get<{ _embedded: { leads: AmoLead[] }; _links?: { next?: unknown } }>(
           `/api/v4/leads?limit=250&page=${page}&with=contacts,loss_reason&order[id]=asc&filter[created_at][from]=${IMPORT_FROM}&${pl}`,
         );
@@ -127,7 +126,6 @@ export function ImportView() {
           const r = await rpc({ contacts, deals });
           let noteCount = 0;
           for (const part of chunks(notes, 400)) noteCount += (await rpc({ notes: part })).notes;
-          for (const l of leads) imported.add(l.id);
           update({
             page,
             seen: stats.current.seen + all.length,
@@ -148,7 +146,8 @@ export function ImportView() {
           `/api/v4/tasks?limit=250&page=${page}&filter[is_completed]=0&filter[entity_type]=leads`,
         );
         if (!j) break;
-        const tasks = j._embedded.tasks.filter((t) => t.entity_id && imported.has(t.entity_id)).map(mapTask);
+        // задачи по сделкам, которых нет в CRM, база сама отбросит
+        const tasks = j._embedded.tasks.filter((t) => t.entity_id).map(mapTask);
         if (tasks.length) update({ tasks: stats.current.tasks + (await rpc({ tasks })).tasks });
         if (!j._links?.next) break;
       }
@@ -170,7 +169,7 @@ export function ImportView() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setHasOpener(ok);
     const q = new URLSearchParams(location.search);
-    if (ok && q.get("auto") === "1") void run(q.get("overwrite") === "1");
+    if (ok && q.get("auto") === "1") void run(q.get("overwrite") === "1", Number(q.get("from")) || 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
