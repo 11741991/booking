@@ -8,6 +8,7 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 const KNOWN = ["name", "phone", "email", "pipeline", "form", "page", "referrer", "grade", "city", "child_name", "comment",
+  "applicant_from",
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
 const ALIASES: Record<string, string> = { class: "grade", klass: "grade", tel: "phone", telephone: "phone", fio: "name", url: "page", message: "comment" };
 
@@ -41,6 +42,8 @@ export async function POST(request: Request) {
   if (!phone) return json({ ok: false, error: "bad_phone" }, 400);
   p.phone = phone;
   p.pipeline = p.pipeline === "grants" ? "grants" : "site";
+  // «10» → «10 класс», чтобы совпадало со списком в карточке сделки
+  if (p.grade && /^\d{1,2}$/.test(p.grade)) p.grade = `${p.grade} класс`;
   p.comment = [p.comment, ...extra].filter(Boolean).join("\n");
 
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
