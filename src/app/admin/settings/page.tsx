@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -43,6 +44,12 @@ export default async function AdminSettingsPage() {
         }}
       />
       <WhatsAppCard wa={wa} />
+      <div className="card max-w-lg mt-4 text-sm flex items-center justify-between gap-3">
+        <span>Шаблоны документов: КП, договор</span>
+        <Link href="/admin/templates" className="btn-secondary px-3 py-1.5">
+          Открыть
+        </Link>
+      </div>
     </AppShell>
   );
 }

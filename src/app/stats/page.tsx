@@ -139,6 +139,12 @@ export default async function StatsPage(props: PageProps<"/stats">) {
 
   return (
     <AppShell user={me}>
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <span className="rounded-lg bg-gray-900 text-white px-3 py-1.5 text-sm">Встречи</span>
+        <Link href="/stats/line" className="btn-secondary px-3 py-1.5 text-sm">
+          Время на линии
+        </Link>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h1 className="text-lg font-semibold">Статистика{isRop ? "" : " — мои встречи"}</h1>
         <div className="flex gap-1 rounded-lg bg-gray-100 p-1 text-sm">

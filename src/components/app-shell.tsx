@@ -3,10 +3,12 @@ import type { AppUser } from "@/lib/roles";
 import { ROLE_LABELS } from "@/lib/roles";
 import { SignOutButton } from "./sign-out-button";
 import { NavLinks } from "./nav-links";
+import { LineToggle } from "./line-toggle";
 
 export function navFor(user: AppUser) {
   const r = user.roles;
   const nav: { href: string; label: string }[] = [];
+  nav.push({ href: "/day", label: "Мой день" });
   nav.push({ href: "/crm", label: "Сделки" });
   nav.push({ href: "/crm/tasks", label: "Задачи" });
   if (r.includes("hunter") || r.includes("rop") || r.includes("admin"))
@@ -43,7 +45,8 @@ export function AppShell({
             <NavLinks items={navFor(user)} />
           </div>
           <div className="flex items-center gap-3 text-sm shrink-0">
-            <span className="hidden lg:inline text-gray-600">
+            <LineToggle />
+            <span className="hidden xl:inline text-gray-600">
               {user.name} · {user.roles.map((r) => ROLE_LABELS[r]).join(", ")}
             </span>
             <SignOutButton className="btn-secondary px-3 py-1.5" />

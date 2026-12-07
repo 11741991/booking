@@ -24,3 +24,23 @@ body {
     @apply rounded-xl bg-white border border-gray-200 p-4 shadow-sm;
   }
 }
+
+/* Печать документов (КП, договор): на листе остаётся только сам документ */
+@media print {
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .doc-paper {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}

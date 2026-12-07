@@ -8,6 +8,10 @@ import { todayLocal } from "@/lib/dates";
 import type { BookingStatus } from "@/lib/labels";
 import { DealView, type DealData } from "./deal-view";
 import { wazzupReady } from "@/lib/wazzup";
+import { aiReady } from "@/lib/ai";
+
+// ИИ-помощник может отвечать до минуты
+export const maxDuration = 60;
 
 export default async function DealPage(props: PageProps<"/crm/deals/[id]">) {
   const me = await requireUser();
@@ -15,7 +19,7 @@ export default async function DealPage(props: PageProps<"/crm/deals/[id]">) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: deal }, { data: events }, { data: tasks }, { data: bookings }, meta] = await Promise.all([
+  const [{ data: deal }, { data: events }, { data: tasks }, { data: bookings }, meta, { data: docs }, { data: templates }] = await Promise.all([
     supabase
       .from("crm_deals")
       .select("*, contact:crm_contacts(id,name,phone,phone2,email), responsible:users!crm_deals_responsible_id_fkey(name)")
@@ -39,6 +43,8 @@ export default async function DealPage(props: PageProps<"/crm/deals/[id]">) {
       .is("deleted_at", null)
       .order("starts_at", { ascending: false }),
     getCrmMeta(),
+    supabase.from("crm_docs").select("id,number,title,kind,created_at").eq("deal_id", id).order("created_at", { ascending: false }).limit(50),
+    supabase.from("crm_doc_templates").select("id,name,kind").eq("is_active", true).order("sort"),
   ]);
   if (!deal) notFound();
 
@@ -96,6 +102,15 @@ export default async function DealPage(props: PageProps<"/crm/deals/[id]">) {
           me={{ id: me.id, isManager, canBook: me.roles.some((r) => r === "hunter" || r === "rop" || r === "admin") }}
           today={todayLocal()}
           waReady={wazzupReady()}
+          aiReady={aiReady()}
+          docs={((docs ?? []) as { id: string; number: number; title: string; kind: string; created_at: string }[]).map((d) => ({
+            id: d.id,
+            number: d.number,
+            title: d.title,
+            kind: d.kind,
+            createdAt: d.created_at,
+          }))}
+          templates={(templates ?? []) as { id: string; name: string; kind: string }[]}
         />
       </div>
     </AppShell>

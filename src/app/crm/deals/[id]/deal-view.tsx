@@ -7,6 +7,7 @@ import { STATUS_LABELS, STATUS_STYLES, formatPhone, formatSlot, type BookingStat
 import { nowMs, shiftDate } from "@/lib/dates";
 import { LostDialog } from "../../board";
 import { WhatsAppChat } from "./whatsapp-chat";
+import { AiHelper, DocsBlock, type DealDoc, type DocTemplate } from "./docs-ai";
 import {
   addNoteAction,
   addTaskAction,
@@ -60,6 +61,9 @@ export function DealView({
   me,
   today,
   waReady,
+  aiReady,
+  docs,
+  templates,
 }: {
   deal: DealData;
   stages: Stage[];
@@ -68,6 +72,9 @@ export function DealView({
   me: Me;
   today: string;
   waReady: boolean;
+  aiReady: boolean;
+  docs: DealDoc[];
+  templates: DocTemplate[];
 }) {
   const stage = stages.find((s) => s.id === deal.stageId);
   return (
@@ -85,6 +92,8 @@ export function DealView({
           <Tasks deal={deal} users={users} me={me} today={today} />
           <Meetings deal={deal} me={me} />
           <WhatsAppChat dealId={deal.id} contactId={deal.contact?.id ?? null} phone={deal.contact?.phone ?? null} ready={waReady} />
+          <AiHelper dealId={deal.id} ready={aiReady} />
+          <DocsBlock dealId={deal.id} docs={docs} templates={templates} isManager={me.isManager} />
           <Feed deal={deal} />
           {me.isManager && !deal.deleted && <TrashDeal id={deal.id} />}
         </div>
