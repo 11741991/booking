@@ -160,7 +160,7 @@ export default async function DayPage(props: PageProps<"/day">) {
     <AppShell user={me}>
       <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
         <div>
-          <div className="text-xs text-gray-500 capitalize">{dateLabel}</div>
+          <div className="text-xs text-gray-500 first-letter:uppercase">{dateLabel}</div>
           <h1 className="text-xl font-semibold">{part === "morning" ? `Привет, ${first}!` : `${first}, день подходит к концу`}</h1>
         </div>
         <div className="flex gap-1 rounded-lg bg-gray-100 p-1 text-sm">
