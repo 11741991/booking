@@ -17,7 +17,7 @@ export function NavLinks({ items }: { items: { href: string; label: string }[] }
           <Link
             key={n.href}
             href={n.href}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
+            className={`px-2.5 py-1.5 rounded-lg whitespace-nowrap ${
               active ? "bg-gray-900 text-white" : "hover:bg-gray-100 text-gray-700"
             }`}
           >

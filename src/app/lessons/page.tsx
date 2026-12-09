@@ -29,10 +29,14 @@ export default async function LessonsPage(props: PageProps<"/lessons">) {
   const manager = me.roles.includes("rop") || me.roles.includes("admin");
   const today = todayLocal();
 
-  const period = ["today", "week", "month", "custom"].includes(str(sp.period)) ? str(sp.period) : "week";
+  // по умолчанию — эта и следующая неделя: видно и итоги, и всё, что уже назначено вперёд
+  const period = ["today", "week", "month", "custom"].includes(str(sp.period)) ? str(sp.period) : "near";
   let from = today;
   let to = today;
-  if (period === "week") {
+  if (period === "near") {
+    from = weekStart(today);
+    to = shiftDate(from, 13);
+  } else if (period === "week") {
     from = weekStart(today);
     to = shiftDate(from, 6);
   } else if (period === "month") {
@@ -79,7 +83,7 @@ export default async function LessonsPage(props: PageProps<"/lessons">) {
 
   const link = (patch: Record<string, string>) => {
     const p = new URLSearchParams(
-      Object.entries({ period, from: period === "custom" ? from : "", to: period === "custom" ? to : "", teacher, status, ...patch }).filter(([, v]) => v) as [string, string][],
+      Object.entries({ period: period === "near" ? "" : period, from: period === "custom" ? from : "", to: period === "custom" ? to : "", teacher, status, ...patch }).filter(([, v]) => v) as [string, string][],
     );
     return `/lessons?${p}`;
   };
@@ -100,6 +104,7 @@ export default async function LessonsPage(props: PageProps<"/lessons">) {
       <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
         {(
           [
+            ["near", "2 недели"],
             ["today", "Сегодня"],
             ["week", "Неделя"],
             ["month", "Месяц"],

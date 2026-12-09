@@ -150,17 +150,21 @@ function ReasonFields({
   setReason,
   comment,
   setComment,
+  scope,
 }: {
   reason: BlockReason | "";
   setReason: (r: BlockReason) => void;
   comment: string;
   setComment: (c: string) => void;
+  scope?: "closer" | "teacher";
 }) {
+  // преподавателям причины отдела продаж (дожим, тренировка ОП) не нужны
+  const list = scope === "teacher" ? REASONS.filter((r) => ["lunch", "sick", "vacation", "day_off", "other"].includes(r)) : REASONS;
   return (
     <div className="space-y-2">
       <div className="text-sm font-medium">Причина</div>
       <div className="flex flex-wrap gap-1.5">
-        {REASONS.map((r) => (
+        {list.map((r) => (
           <button
             key={r}
             type="button"
@@ -313,7 +317,7 @@ function SlotDialog(p: Props & { selected: Selected; onClose: () => void }) {
               })}
             </div>
           </div>
-          <ReasonFields reason={reason} setReason={setReason} comment={comment} setComment={setComment} />
+          <ReasonFields reason={reason} setReason={setReason} comment={comment} setComment={setComment} scope={p.scope} />
           {err && <p className="text-sm text-red-600">{err}</p>}
           <button
             className="btn-primary w-full"
@@ -547,7 +551,7 @@ function CloseForm(p: Props & { onDone: () => void }) {
         </div>
       )}
 
-      <ReasonFields reason={reason} setReason={setReason} comment={comment} setComment={setComment} />
+      <ReasonFields reason={reason} setReason={setReason} comment={comment} setComment={setComment} scope={p.scope} />
       {err && <p className="text-sm text-red-600">{err}</p>}
       <button className="btn-primary w-full" disabled={pending || !reason} onClick={submit}>
         {pending ? "Сохраняем…" : "Закрыть"}
