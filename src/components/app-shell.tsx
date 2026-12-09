@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { AppUser } from "@/lib/roles";
-import { ROLE_LABELS } from "@/lib/roles";
+import { ROLE_LABELS, isTeacherOnly } from "@/lib/roles";
 import { SignOutButton } from "./sign-out-button";
 import { NavLinks } from "./nav-links";
 import { LineToggle } from "./line-toggle";
@@ -8,6 +8,8 @@ import { LineToggle } from "./line-toggle";
 export function navFor(user: AppUser) {
   const r = user.roles;
   const nav: { href: string; label: string }[] = [];
+  // преподавателю без других ролей нужен только раздел пробных уроков
+  if (isTeacherOnly(r)) return [{ href: "/lessons", label: "Пробные уроки" }];
   nav.push({ href: "/day", label: "Мой день" });
   nav.push({ href: "/crm", label: "Сделки" });
   nav.push({ href: "/crm/tasks", label: "Задачи" });
@@ -16,6 +18,7 @@ export function navFor(user: AppUser) {
   if (r.includes("closer") || r.includes("rop") || r.includes("admin"))
     nav.push({ href: "/schedule", label: r.includes("closer") ? "Моё расписание" : "Расписание" });
   nav.push({ href: "/meetings", label: r.includes("rop") || r.includes("admin") ? "Все встречи" : "Мои встречи" });
+  nav.push({ href: "/lessons", label: "Пробные уроки" });
   nav.push({ href: "/stats", label: "Статистика" });
   if (r.includes("admin")) {
     nav.push({ href: "/admin/users", label: "Сотрудники" });

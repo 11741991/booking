@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
 import { getCrmMeta } from "@/lib/crm";
@@ -14,7 +14,7 @@ import { aiReady } from "@/lib/ai";
 export const maxDuration = 60;
 
 export default async function DealPage(props: PageProps<"/crm/deals/[id]">) {
-  const me = await requireUser();
+  const me = await requireSales();
   const { id } = await props.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/schedule";
@@ -65,7 +65,7 @@ type HistoryRow = {
 };
 
 export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
-  const me = await requireUser();
+  const me = await requireSales();
   const { id } = await props.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 

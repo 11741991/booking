@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
 import { getCrmMeta, taskState } from "@/lib/crm";
@@ -24,7 +24,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const CLOSED_LIMIT = 15;
 
 export default async function CrmPage(props: PageProps<"/crm">) {
-  const me = await requireUser();
+  const me = await requireSales();
   const sp = await props.searchParams;
   const meta = await getCrmMeta();
   const isManager = me.roles.includes("rop") || me.roles.includes("admin");

@@ -4,18 +4,38 @@ import type { AppUser, Role } from "@/lib/roles";
 import { ROLE_LABELS } from "@/lib/roles";
 import { createUser, updateUser, setUserActive } from "./actions";
 
-const ROLES: Role[] = ["hunter", "closer", "rop", "admin"];
+const ROLES: Role[] = ["hunter", "closer", "teacher", "rop", "admin"];
 type ActionState = { error?: string; ok?: boolean } | null;
 
-function RoleCheckboxes({ defaults }: { defaults?: Role[] }) {
+function RoleCheckboxes({ defaults, langs }: { defaults?: Role[]; langs?: string[] | null }) {
+  const [teacher, setTeacher] = useState(defaults?.includes("teacher") ?? false);
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-2">
-      {ROLES.map((r) => (
-        <label key={r} className="inline-flex items-center gap-1.5 text-sm">
-          <input type="checkbox" name={`role_${r}`} defaultChecked={defaults?.includes(r)} />
-          {ROLE_LABELS[r]}
-        </label>
-      ))}
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        {ROLES.map((r) => (
+          <label key={r} className="inline-flex items-center gap-1.5 text-sm">
+            <input
+              type="checkbox"
+              name={`role_${r}`}
+              defaultChecked={defaults?.includes(r)}
+              onChange={r === "teacher" ? (e) => setTeacher(e.target.checked) : undefined}
+            />
+            {ROLE_LABELS[r]}
+          </label>
+        ))}
+      </div>
+      {teacher && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+          <span className="text-gray-500">Ведёт пробные уроки:</span>
+          <label className="inline-flex items-center gap-1.5">
+            <input type="checkbox" name="lang_en" defaultChecked={langs?.includes("en")} /> английский
+          </label>
+          <label className="inline-flex items-center gap-1.5">
+            <input type="checkbox" name="lang_zh" defaultChecked={langs?.includes("zh")} /> китайский
+          </label>
+          <span className="text-xs text-gray-400">ничего не отмечено — любой язык</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -57,7 +77,7 @@ function EditUserForm({ user, onDone }: { user: AppUser; onDone: () => void }) {
       <input type="hidden" name="id" value={user.id} />
       <input name="name" defaultValue={user.name} className="input" required />
       <p className="text-xs text-gray-500">{user.email}</p>
-      <RoleCheckboxes defaults={user.roles} />
+      <RoleCheckboxes defaults={user.roles} langs={user.teach_langs} />
       {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
       <div className="flex gap-2">
         <button className="btn-primary" disabled={pending}>
@@ -102,6 +122,9 @@ function UserRow({ user, meId }: { user: AppUser; meId: string }) {
             <div className="text-sm text-gray-600 break-all">{user.email}</div>
             <div className="text-sm text-gray-500 mt-1">
               {user.roles.map((r) => ROLE_LABELS[r]).join(", ")}
+              {user.roles.includes("teacher") && (user.teach_langs?.length ?? 0) > 0 && (
+                <span className="text-gray-400"> · {user.teach_langs!.map((l) => (l === "en" ? "английский" : "китайский")).join(", ")}</span>
+              )}
               {!user.auth_user_id && user.is_active && (
                 <span className="ml-2 text-xs text-amber-600">ещё не входил</span>
               )}

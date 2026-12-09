@@ -130,3 +130,28 @@ export function formatPhone(p: string) {
   const m = p.match(/^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/);
   return m ? `+7 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : p;
 }
+
+/* ---------- Пробные уроки ---------- */
+
+export type LessonStatus = "scheduled" | "done" | "no_show" | "cancelled";
+export const LESSON_STATUS_LABELS: Record<LessonStatus, string> = {
+  scheduled: "Назначен",
+  done: "Проведён",
+  no_show: "Не пришёл",
+  cancelled: "Отменён",
+};
+export const LESSON_STATUS_STYLES: Record<LessonStatus, string> = {
+  scheduled: "bg-sky-50 text-sky-800 border-sky-200",
+  done: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  no_show: "bg-rose-50 text-rose-800 border-rose-200",
+  cancelled: "bg-gray-100 text-gray-500 border-gray-200",
+};
+export const LESSON_LANGS: Record<string, string> = { en: "Английский", zh: "Китайский" };
+export const ENGLISH_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
+export const LESSON_GRADES = [
+  "5 класс",
+  "6 класс",
+  "7 класс",
+  "8 класс",
+  ...GRADES,
+];

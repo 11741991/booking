@@ -48,7 +48,15 @@ type Props = {
   workStart: number;
   workEnd: number;
   today: string;
+  /** чьё расписание: клоузеров (по умолчанию) или преподавателей */
+  scope?: "closer" | "teacher";
 };
+
+/** Слова, которые отличаются для встреч и пробных уроков */
+const words = (scope?: "closer" | "teacher") =>
+  scope === "teacher"
+    ? { all: "преподавателям", allGen: "преподавателей", item: "Урок", itemLow: "урок", busy: "Пробный урок", by: "Записал", card: "Открыть карточку урока", href: "/lessons/", cant: "Закрыть окошко с уроком нельзя — сначала урок нужно отменить." }
+    : { all: "клоузерам", allGen: "клоузеров", item: "Встреча", itemLow: "встреча", busy: "Встреча с клиентом", by: "Хантер", card: "Открыть карточку встречи", href: "/bookings/", cant: "Закрыть слот с бронью нельзя — сначала РОП отменяет или переносит встречу." };
 
 function plural(n: number, one: string, few: string, many: string) {
   const m10 = n % 10, m100 = n % 100;
@@ -63,6 +71,7 @@ const dayTitle = (d: Day) => `${d.weekday}, ${d.dayNum} ${MONTHS[d.month - 1]}`;
 type Selected = { date: string; minutes: number | null }; // minutes = null → весь день
 
 export function ScheduleView(p: Props) {
+  const w = words(p.scope);
   const [selected, setSelected] = useState<Selected | null>(null);
   const [form, setForm] = useState(false);
 
@@ -93,20 +102,20 @@ export function ScheduleView(p: Props) {
                 }`}
                 title={
                   bk
-                    ? `Встреча · хантер ${bk.hunterName ?? ""}`
+                    ? `${w.item} · ${w.by.toLowerCase()} ${bk.hunterName ?? ""}`
                     : b
                       ? `${b.reasonLabel}${b.comment ? ": " + b.comment : ""}`
                       : "Свободно"
                 }
               >
-                {bk ? "Встреча" : b ? REASON_SHORT[b.reason] : <span className="opacity-60">✓</span>}
+                {bk ? w.item : b ? REASON_SHORT[b.reason] : <span className="opacity-60">✓</span>}
               </button>
             );
           }}
         />
         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-xs text-gray-500">
           <Legend className="bg-emerald-100 border-emerald-200" label="свободно" />
-          {!p.isAll && <Legend className="bg-sky-100 border-sky-300" label="встреча" />}
+          {!p.isAll && <Legend className="bg-sky-100 border-sky-300" label={w.itemLow} />}
           <Legend className="bg-amber-100 border-amber-200" label="закрыто" />
           {!p.isAll && <Legend className="bg-violet-100 border-violet-200" label="закрыто для всех" />}
           <span>Нажмите на слот или на день, чтобы закрыть или открыть</span>
@@ -115,11 +124,11 @@ export function ScheduleView(p: Props) {
 
       <div className="flex flex-wrap gap-2">
         <button className="btn-primary" onClick={() => setForm(true)}>
-          {p.isAll ? "Закрыть слоты всем клоузерам" : "Закрыть диапазон или повтор"}
+          {p.isAll ? `Закрыть слоты всем ${w.all}` : "Закрыть диапазон или повтор"}
         </button>
       </div>
 
-      <BlocksList blocks={p.blocks} isAll={p.isAll} />
+      <BlocksList blocks={p.blocks} isAll={p.isAll} scope={p.scope} />
 
       {selected && <SlotDialog {...p} selected={selected} onClose={() => setSelected(null)} />}
 
@@ -176,6 +185,7 @@ function ReasonFields({
 
 /** Окно слота: если занято — подробности; если свободно — выбор часов этого дня и причины */
 function SlotDialog(p: Props & { selected: Selected; onClose: () => void }) {
+  const w = words(p.scope);
   const { date, minutes } = p.selected;
   const day = p.days.find((d) => d.date === date)!;
   const cell = minutes !== null ? p.cells[`${date}|${minutes}`] : null;
@@ -211,14 +221,14 @@ function SlotDialog(p: Props & { selected: Selected; onClose: () => void }) {
     return (
       <Modal title={slotTitle} onClose={p.onClose}>
         <div className="rounded-lg bg-sky-50 border border-sky-200 p-3 text-sm space-y-1">
-          <div className="font-medium">Встреча с клиентом</div>
-          <div className="text-gray-700">Хантер: {cell.booking.hunterName ?? "—"}</div>
+          <div className="font-medium">{w.busy}</div>
+          <div className="text-gray-700">
+            {w.by}: {cell.booking.hunterName ?? "—"}
+          </div>
         </div>
-        <p className="text-xs text-gray-500">
-          Закрыть слот с бронью нельзя — сначала РОП отменяет или переносит встречу.
-        </p>
-        <Link href={`/bookings/${cell.booking.id}`} className="btn-primary w-full">
-          Открыть карточку встречи
+        <p className="text-xs text-gray-500">{w.cant}</p>
+        <Link href={`${w.href}${cell.booking.id}`} className="btn-primary w-full">
+          {w.card}
         </Link>
       </Modal>
     );
@@ -231,7 +241,7 @@ function SlotDialog(p: Props & { selected: Selected; onClose: () => void }) {
         <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm space-y-1">
           <div className="font-medium">
             Закрыто: {block.reasonLabel}
-            {block.forAll && !p.isAll && <span className="ml-1 text-violet-700">(для всех клоузеров)</span>}
+            {block.forAll && !p.isAll && <span className="ml-1 text-violet-700">(для всех {w.allGen})</span>}
           </div>
           {block.comment && <div className="text-gray-700">{block.comment}</div>}
           <div className="text-gray-600">
@@ -245,7 +255,7 @@ function SlotDialog(p: Props & { selected: Selected; onClose: () => void }) {
               Откроется закрытие целиком: {block.kind === "recurring" ? "все повторы" : block.text}.
             </p>
             {err && <p className="text-sm text-red-600">{err}</p>}
-            <button className="btn-primary w-full" disabled={pending} onClick={() => run(() => deleteBlockAction(block.id))}>
+            <button className="btn-primary w-full" disabled={pending} onClick={() => run(() => deleteBlockAction(block.id, p.scope))}>
               {pending ? "Открываем…" : "Открыть"}
             </button>
           </>
@@ -268,7 +278,7 @@ function SlotDialog(p: Props & { selected: Selected; onClose: () => void }) {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <div className="text-sm font-medium">
-                {p.isAll ? "Какие слоты закрыть всем клоузерам" : "Какие слоты закрыть"}
+                {p.isAll ? `Какие слоты закрыть всем ${w.all}` : "Какие слоты закрыть"}
               </div>
               <button
                 type="button"
@@ -309,7 +319,7 @@ function SlotDialog(p: Props & { selected: Selected; onClose: () => void }) {
             className="btn-primary w-full"
             disabled={pending || !reason || mins.length === 0}
             onClick={() =>
-              run(() => closeSlotsAction({ target: p.target, date, minutes: mins, reason, comment }))
+              run(() => closeSlotsAction({ target: p.target, date, minutes: mins, reason, comment, scope: p.scope }))
             }
           >
             {pending
@@ -360,9 +370,9 @@ function CloseForm(p: Props & { onDone: () => void }) {
     start(async () => {
       let res: { ok?: true; error?: string };
       if (mode === "slots") {
-        res = await closeSlotsAction({ target: p.target, date, minutes: mins, reason, comment });
+        res = await closeSlotsAction({ target: p.target, date, minutes: mins, reason, comment, scope: p.scope });
       } else if (mode === "range") {
-        res = await closeRangeAction({ target: p.target, from, to, reason, comment });
+        res = await closeRangeAction({ target: p.target, from, to, reason, comment, scope: p.scope });
       } else {
         res = await closeRecurringAction({
           target: p.target,
@@ -373,6 +383,7 @@ function CloseForm(p: Props & { onDone: () => void }) {
           until: rUntil,
           reason,
           comment,
+          scope: p.scope,
         });
       }
       if (res.error) setErr(res.error);
@@ -387,7 +398,7 @@ function CloseForm(p: Props & { onDone: () => void }) {
   ];
 
   return (
-    <Modal title={p.isAll ? "Закрыть слоты всем клоузерам" : "Закрыть слоты"} onClose={p.onDone}>
+    <Modal title={p.isAll ? `Закрыть слоты всем ${words(p.scope).all}` : "Закрыть слоты"} onClose={p.onDone}>
       <div className="grid grid-cols-3 gap-1 rounded-lg bg-gray-100 p-1 text-sm">
         {tabs.map((t) => (
           <button
@@ -547,7 +558,7 @@ function CloseForm(p: Props & { onDone: () => void }) {
 
 /* ---------- Список закрытий ---------- */
 
-function BlocksList({ blocks, isAll }: { blocks: BlockInfo[]; isAll: boolean }) {
+function BlocksList({ blocks, isAll, scope }: { blocks: BlockInfo[]; isAll: boolean; scope?: "closer" | "teacher" }) {
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -580,7 +591,7 @@ function BlocksList({ blocks, isAll }: { blocks: BlockInfo[]; isAll: boolean }) 
                   setBusy(b.id);
                   setErr(null);
                   start(async () => {
-                    const res = await deleteBlockAction(b.id);
+                    const res = await deleteBlockAction(b.id, scope);
                     if (res.error) setErr(res.error);
                   });
                 }}

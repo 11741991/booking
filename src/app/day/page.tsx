@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
 import { getCrmMeta } from "@/lib/crm";
@@ -46,7 +46,7 @@ function Num({ v, label, tone, href }: { v: number | string; label: string; tone
 }
 
 export default async function DayPage(props: PageProps<"/day">) {
-  const me = await requireUser();
+  const me = await requireSales();
   const sp = await props.searchParams;
   const today = todayLocal();
   const now = nowMs();

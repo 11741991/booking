@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { isTeacherOnly } from "@/lib/roles";
 
 export default async function HomePage() {
-  await requireUser();
-  // рабочий день начинается со сводки «Мой день»
-  redirect("/day");
+  const user = await requireUser();
+  // преподаватель начинает с пробных уроков, остальные — со сводки «Мой день»
+  redirect(isTeacherOnly(user.roles) ? "/lessons" : "/day");
 }

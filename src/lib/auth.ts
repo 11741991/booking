@@ -18,6 +18,13 @@ export const requireUser = cache(async function requireUser(): Promise<AppUser> 
   return appUser;
 });
 
+/** Разделы продаж (сделки, встречи, статистика): преподавателя без других ролей отправляем в пробные уроки */
+export async function requireSales(): Promise<AppUser> {
+  const user = await requireUser();
+  if (user.roles.length > 0 && user.roles.every((r) => r === "teacher")) redirect("/lessons");
+  return user;
+}
+
 export async function requireRole(...roles: Role[]): Promise<AppUser> {
   const user = await requireUser();
   if (!roles.some((r) => user.roles.includes(r))) redirect("/");

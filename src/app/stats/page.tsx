@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/schedule";
@@ -56,7 +56,7 @@ function rate(a: Agg) {
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 export default async function StatsPage(props: PageProps<"/stats">) {
-  const me = await requireUser();
+  const me = await requireSales();
   const sp = await props.searchParams;
   const isRop = me.roles.includes("rop") || me.roles.includes("admin");
   const today = todayLocal();

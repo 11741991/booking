@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
 import { getCrmMeta } from "@/lib/crm";
@@ -16,7 +16,7 @@ type Row = {
 };
 
 export default async function TasksPage(props: PageProps<"/crm/tasks">) {
-  const me = await requireUser();
+  const me = await requireSales();
   const sp = await props.searchParams;
   const isManager = me.roles.includes("rop") || me.roles.includes("admin");
   const whoParam = typeof sp.who === "string" ? sp.who : "";

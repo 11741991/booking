@@ -6,12 +6,21 @@ import { REASONS, type BlockReason } from "@/lib/labels";
 
 type Result = { ok?: true; error?: string };
 
-async function authorize(target: string) {
-  const me = await requireRole("closer", "admin", "rop");
+/** Чьё расписание: клоузеров (встречи) или преподавателей (пробные уроки) */
+export type Scope = "closer" | "teacher";
+
+async function authorize(target: string, scope: Scope = "closer") {
+  const me = await requireRole(scope === "teacher" ? "teacher" : "closer", "admin", "rop");
   const canAll = me.roles.includes("admin") || me.roles.includes("rop");
   if (!canAll && target !== me.id) return { error: "Можно менять только своё расписание" } as const;
   return { closerId: target === "all" ? null : target } as const;
 }
+
+/** Имена функций и таблицы в базе для нужного расписания */
+const db = (scope: Scope = "closer") =>
+  scope === "teacher"
+    ? { slots: "lesson_close_slots", range: "lesson_close_range", recurring: "lesson_close_recurring", table: "lesson_blocks", who: "p_teacher" }
+    : { slots: "close_slots", range: "close_range", recurring: "close_recurring", table: "slot_blocks", who: "p_closer" };
 
 function check(reason: string, comment: string): string | null {
   if (!REASONS.includes(reason as BlockReason)) return "Выберите причину";
@@ -24,12 +33,19 @@ function humanError(msg: string) {
   const m = msg.match(/BOOKING_CONFLICT:(.*)\|(.*)/);
   if (m)
     return `На это время уже есть бронь (${m[1].trim()}, ${m[2].trim()}). Сначала РОП должен отменить или перенести встречу.`;
+  const l = msg.match(/LESSON_CONFLICT:(.*)\|(.*)/);
+  if (l) return `На это время уже назначен пробный урок (${l[1].trim()}, ${l[2].trim()}). Сначала урок нужно отменить.`;
   return msg;
 }
 
-function done(): Result {
-  revalidatePath("/schedule");
-  revalidatePath("/slots");
+function done(scope: Scope = "closer"): Result {
+  if (scope === "teacher") {
+    revalidatePath("/lessons/schedule");
+    revalidatePath("/lessons/slots");
+  } else {
+    revalidatePath("/schedule");
+    revalidatePath("/slots");
+  }
   return { ok: true };
 }
 
@@ -39,22 +55,23 @@ export async function closeSlotsAction(input: {
   minutes: number[];
   reason: string;
   comment: string;
+  scope?: Scope;
 }): Promise<Result> {
-  const a = await authorize(input.target);
+  const a = await authorize(input.target, input.scope);
   if ("error" in a) return { error: a.error };
   const bad = check(input.reason, input.comment);
   if (bad) return { error: bad };
   if (!input.minutes.length) return { error: "Выберите хотя бы один слот" };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("close_slots", {
-    p_closer: a.closerId,
+  const { error } = await supabase.rpc(db(input.scope).slots, {
+    [db(input.scope).who]: a.closerId,
     p_date: input.date,
     p_start_minutes: input.minutes,
     p_reason: input.reason,
     p_comment: input.comment,
   });
-  return error ? { error: humanError(error.message) } : done();
+  return error ? { error: humanError(error.message) } : done(input.scope);
 }
 
 export async function closeRangeAction(input: {
@@ -63,8 +80,9 @@ export async function closeRangeAction(input: {
   to: string;
   reason: string;
   comment: string;
+  scope?: Scope;
 }): Promise<Result> {
-  const a = await authorize(input.target);
+  const a = await authorize(input.target, input.scope);
   if ("error" in a) return { error: a.error };
   const bad = check(input.reason, input.comment);
   if (bad) return { error: bad };
@@ -72,14 +90,14 @@ export async function closeRangeAction(input: {
   if (input.to < input.from) return { error: "Дата окончания раньше начала" };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("close_range", {
-    p_closer: a.closerId,
+  const { error } = await supabase.rpc(db(input.scope).range, {
+    [db(input.scope).who]: a.closerId,
     p_from: input.from,
     p_to: input.to,
     p_reason: input.reason,
     p_comment: input.comment,
   });
-  return error ? { error: humanError(error.message) } : done();
+  return error ? { error: humanError(error.message) } : done(input.scope);
 }
 
 export async function closeRecurringAction(input: {
@@ -91,8 +109,9 @@ export async function closeRecurringAction(input: {
   until: string;
   reason: string;
   comment: string;
+  scope?: Scope;
 }): Promise<Result> {
-  const a = await authorize(input.target);
+  const a = await authorize(input.target, input.scope);
   if ("error" in a) return { error: a.error };
   const bad = check(input.reason, input.comment);
   if (bad) return { error: bad };
@@ -103,8 +122,8 @@ export async function closeRecurringAction(input: {
 
   const t = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("close_recurring", {
-    p_closer: a.closerId,
+  const { error } = await supabase.rpc(db(input.scope).recurring, {
+    [db(input.scope).who]: a.closerId,
     p_weekdays: input.weekdays,
     p_start: t(input.startMinutes),
     p_end: t(input.endMinutes),
@@ -113,14 +132,14 @@ export async function closeRecurringAction(input: {
     p_reason: input.reason,
     p_comment: input.comment,
   });
-  return error ? { error: humanError(error.message) } : done();
+  return error ? { error: humanError(error.message) } : done(input.scope);
 }
 
-export async function deleteBlockAction(id: string): Promise<Result> {
-  await requireRole("closer", "admin", "rop");
+export async function deleteBlockAction(id: string, scope: Scope = "closer"): Promise<Result> {
+  await requireRole(scope === "teacher" ? "teacher" : "closer", "admin", "rop");
   const supabase = await createClient();
-  const { data, error } = await supabase.from("slot_blocks").delete().eq("id", id).select("id");
+  const { data, error } = await supabase.from(db(scope).table).delete().eq("id", id).select("id");
   if (error) return { error: humanError(error.message) };
   if (!data?.length) return { error: "Нет прав на это действие" };
-  return done();
+  return done(scope);
 }
