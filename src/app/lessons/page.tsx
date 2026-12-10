@@ -56,6 +56,7 @@ export default async function LessonsPage(props: PageProps<"/lessons">) {
     .select(
       "id,starts_at,student_name,parent_phone,student_grade,language,english_level,status,teacher_id,booked_by,teacher:users!lessons_teacher_id_fkey(name),booker:users!lessons_booked_by_fkey(name)",
     )
+    .eq("kind", "trial")
     .gte("starts_at", dayStartIso(from))
     .lt("starts_at", dayStartIso(shiftDate(to, 1)))
     .order("starts_at")

@@ -4,12 +4,15 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { SettingsForm } from "./settings-form";
 import { WhatsAppCard } from "./whatsapp-card";
+import { SubjectsCard } from "./subjects-card";
+import type { Subject } from "@/lib/classes";
 import { CHANNEL_STATES, getChannels, getWebhook, wazzupReady } from "@/lib/wazzup";
 
 export default async function AdminSettingsPage() {
   const me = await requireRole("admin");
   const supabase = await createClient();
   const { data } = await supabase.from("settings").select("key,value");
+  const { data: subjects } = await supabase.from("subjects").select("id,name,lang,is_active").order("sort").order("name");
   const s = Object.fromEntries((data ?? []).map((r) => [r.key, r.value])) as Record<string, unknown>;
 
   // WhatsApp (Wazzup): что подключено
@@ -44,6 +47,7 @@ export default async function AdminSettingsPage() {
         }}
       />
       <WhatsAppCard wa={wa} />
+      <SubjectsCard subjects={(subjects ?? []) as Subject[]} />
       <div className="card max-w-lg mt-4 text-sm flex items-center justify-between gap-3">
         <span>Шаблоны документов: КП, договор</span>
         <Link href="/admin/templates" className="btn-secondary px-3 py-1.5">

@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
+import { localDate } from "@/lib/dates";
 import { LESSON_LANGS, LESSON_STATUS_LABELS, LESSON_STATUS_STYLES, formatPhone, formatSlot, type LessonStatus } from "@/lib/labels";
 import { LessonStatusPanel } from "./lesson-status";
 
 type Row = {
   id: string;
+  kind: "trial" | "regular";
   teacher_id: string;
   booked_by: string;
   starts_at: string;
@@ -39,6 +41,8 @@ export default async function LessonPage(props: PageProps<"/lessons/[id]">) {
     .maybeSingle();
   const l = data as Row | null;
   if (!l) notFound();
+  // обычное занятие живёт в расписании занятий, у него нет карточки пробного урока
+  if (l.kind === "regular") redirect(`/classes?date=${localDate(l.starts_at)}`);
 
   const manager = me.roles.includes("rop") || me.roles.includes("admin");
   const started = new Date(l.starts_at) <= new Date();
