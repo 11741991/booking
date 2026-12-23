@@ -270,7 +270,7 @@ export function Timetable(p: Props) {
 
   const newLesson = () => {
     const start = date === today ? Math.min(Math.ceil((nowLocal.min + 1) / 30) * 30, DAY - 60) : p.defHours.start;
-    setForm({ mode: "create", teacherId: teacher || single || (view === "day" && narrow && mobileTeacher ? mobileTeacher.id : ""), date, start, minutes: 60 });
+    setForm({ mode: "create", teacherId: teacher || single || (view === "day" && narrow && mobileTeacher ? mobileTeacher.id : ""), date, start, minutes: 30 });
   };
 
   return (
@@ -451,7 +451,7 @@ export function Timetable(p: Props) {
               canEdit={canEdit}
               canManage={canManage}
               onOpen={(l) => setPanelId(l.id)}
-              onCreate={(col, min) => setForm({ mode: "create", teacherId: col.teacherId ?? "", date: col.date, start: min, minutes: 60 })}
+              onCreate={(col, min) => setForm({ mode: "create", teacherId: col.teacherId ?? "", date: col.date, start: min, minutes: 30 })}
               onDrop={drop}
               onHours={setHoursFor}
               onSwipe={
