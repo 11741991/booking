@@ -36,6 +36,26 @@ export async function saveSettings(_: unknown, fd: FormData) {
   return { ok: true };
 }
 
+/** Часы окошек преподавателей (пробные уроки и расписание занятий) */
+export async function saveLessonHours(_: unknown, fd: FormData) {
+  await requireRole("admin");
+  const start = Number(fd.get("lesson_start_hour"));
+  const end = Number(fd.get("lesson_end_hour"));
+  if (!(Number.isInteger(start) && Number.isInteger(end) && start >= 0 && start < 24 && end > start && end <= 24))
+    return { error: "Часы — целые числа: начало от 0 до 23, конец позже начала и не больше 24" };
+  const supabase = await createClient();
+  const { error } = await supabase.from("settings").upsert(
+    [
+      { key: "lesson_start_hour", value: start },
+      { key: "lesson_end_hour", value: end },
+    ],
+    { onConflict: "key" },
+  );
+  if (error) return { error: error.message };
+  for (const path of ["/admin/settings", "/lessons/slots", "/lessons/schedule", "/classes"]) revalidatePath(path);
+  return { ok: true };
+}
+
 /** Подключить входящие WhatsApp: сообщаем Wazzup адрес, куда присылать сообщения */
 export async function connectWazzupAction(force = false): Promise<{ ok?: true; error?: string; busy?: string }> {
   await requireRole("admin");

@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { SettingsForm } from "./settings-form";
 import { WhatsAppCard } from "./whatsapp-card";
 import { SubjectsCard } from "./subjects-card";
+import { LessonHoursCard } from "./lesson-hours-card";
 import type { Subject } from "@/lib/classes";
 import { CHANNEL_STATES, getChannels, getWebhook, wazzupReady } from "@/lib/wazzup";
 
@@ -46,6 +47,7 @@ export default async function AdminSettingsPage() {
           timezone: String(s.timezone ?? "Asia/Almaty"),
         }}
       />
+      <LessonHoursCard start={Number(s.lesson_start_hour ?? 10)} end={Number(s.lesson_end_hour ?? 20)} />
       <WhatsAppCard wa={wa} />
       <SubjectsCard subjects={(subjects ?? []) as Subject[]} />
       <div className="card max-w-lg mt-4 text-sm flex items-center justify-between gap-3">
